@@ -21,6 +21,10 @@ def _print_assert[T](value: T, expected: T | str) -> None:
 
 
 class _str_enum_auto_(Enum):
+    value: str
+    icon: str
+    _value_: str
+
     @staticmethod
     def _generate_next_value_(name: str, *args: Any, **kwargs: Any) -> str:
         return name.lower()
@@ -43,9 +47,14 @@ class _str_enum_auto_(Enum):
 
         cls.__repr__ = cls.__str__  # type: ignore[method-assign]
 
-    def __init__(self: Self, value: Any, bar: Any):
-        print(f"{value=}")
-        print(f"{bar=}")
+    def __new__(cls: type[Self], value: str, icon: str) -> Self:
+        self = object.__new__(cls)
+        self._value_ = value
+
+        return self
+
+    def __init__(self: Self, value: str, icon: str) -> None:
+        self.icon = icon
 
         return super().__init__()
 
