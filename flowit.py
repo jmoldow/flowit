@@ -1,0 +1,79 @@
+#!/usr/bin/env python3.14
+
+from collections.abc import Callable
+import enum
+from enum import Enum, EnumType, global_enum
+import functools
+from typing import overload, Self, Any
+
+
+def _print_assert[T](value: T, expected: T | str) -> None:
+    if (type(expected) is str) and (not type(value) is str):
+        assert {repr(value), str(value)} == {
+            expected
+        }, f"{{{repr(value)=}, {str(value)=}}} != {{{expected=}}}"
+    else:
+        assert value == expected, f"{value=} != {expected=}"
+
+
+class _str_enum_auto_(Enum):
+    @staticmethod
+    def _generate_next_value_(name: str, *args: Any, **kwargs: Any) -> str:
+        return name.lower()
+
+    def __repr__(self: Self) -> str:
+        return str(self)
+
+    @classmethod
+    def __init_subclass__(
+        cls: type[Self], /, *, global_enum_update_str: bool = True, **kwargs: Any
+    ) -> None:
+        super().__init_subclass__(**kwargs)
+
+        # No side effects
+        enum.unique(cls)
+        enum.verify(enum.UNIQUE)(cls)
+
+        # Global and local mutations. Doesn't rely on returning a separate copy.
+        _global_str_enum_(cls, update_str=global_enum_update_str)
+
+        cls.__repr__ = cls.__str__ # type: ignore[method-assign]
+
+
+@overload
+def _global_str_enum_[E: Enum](
+    enum_class: type[E], /, *, update_str: bool, **kwargs: Any
+) -> type[E]: ...
+
+
+@overload
+def _global_str_enum_[E: Enum](enum_class: type[E], /, **kwargs: Any) -> type[E]: ...
+
+
+@overload
+def _global_str_enum_(
+    *, update_str: bool, **kwargs: Any
+) -> Callable[[type[Enum]], type[Enum]]: ...
+
+
+@overload
+def _global_str_enum_(**kwargs: Any) -> Callable[[type[Enum]], type[Enum]]: ...
+
+
+def _global_str_enum_[E: Enum](
+    enum_class: type[E] | None = None, /, *, update_str: bool = True, **kwargs: Any
+) -> type[E] | Callable[[type[Enum]], type[Enum]]:
+    if isinstance(enum_class, EnumType):
+        return global_enum(enum_class, update_str=update_str, **kwargs)
+
+    return functools.partial(global_enum, update_str=update_str, **kwargs)
+
+
+class Color(_str_enum_auto_, Enum):
+    RED = enum.auto()
+    YELLOW = enum.auto()
+    GREEN = enum.auto()
+    BLUE = enum.auto()
+
+
+_print_assert(Color.RED, "RED")

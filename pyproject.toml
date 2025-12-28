@@ -1,0 +1,18 @@
+[tool.mypy]
+enable_incomplete_feature = "InlineTypedDict,PreciseTupleTypes,TypeForm"
+#disable_error_code = "method-assign"
+warn_unused_configs = true
+show_error_context = true
+show_column_numbers = true
+show_error_end = true
+show_error_code_links = true
+pretty = true
+strict = true
+incremental = true
+
+#disallow_any_expr = false
+disallow_any_decorated = true
+disallow_any_explicit = false
+disallow_any_generics = true
+disallow_any_unimported = true
+disallow_subclassing_any = true
