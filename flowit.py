@@ -153,10 +153,8 @@ class Fill(_str_enum_auto_):
         return cls.from_is_filled(color.is_filled)
 
 
-F_co = TypeVar(
-    "F_co", bound=(Literal[Fill.FILL] | Literal[Fill.UNFILL]), covariant=True
-)
-F = TypeVar("F", bound=(Literal[Fill.FILL] | Literal[Fill.UNFILL]))
+F_co = TypeVar("F_co", Literal[Fill.FILL], Literal[Fill.UNFILL], covariant=True)
+F = TypeVar("F", Literal[Fill.FILL], Literal[Fill.UNFILL])
 
 
 class Mutation(Generic[F_co], ABC):
@@ -192,6 +190,15 @@ class UnfillM(Mutation[Literal[Fill.UNFILL]]):
 
     def allowed(self, allowed: Mutation[F] | None) -> bool:
         return self == allowed
+
+
+# @dataclass(frozen=True, eq=True, order=True)
+# class NoneM(Mutation[Never]):
+#    color: ANY_TYPE = dataclasses.field(default=ANY_TYPE, init=False, repr=False)
+#    fill: ANY_TYPE = dataclasses.field(default=ANY_TYPE, init=False, repr=False)
+#
+#    def allowed(self, allowed: Mutation[F] | None) -> bool:
+#        raise NotImplementedError
 
 
 class CellABC(ABC):
@@ -236,16 +243,21 @@ class CellABC(ABC):
         if self.frozen:
             return None
         elif self.is_filled:
+            return cast(Mutation[Literal[Fill.UNFILL]], UnfillM(self.color))
+
             return UnfillM(self.color)
 
-            return cast(Mutation[Literal[Fill.UNFILL]], UnfillM(self.color))
         else:
             return cast(Mutation[Literal[Fill.FILL]], FillM(ANY))
 
             return FillM(ANY)
 
     def can_mutate(self, mutation: Mutation[F]) -> bool:
-        return mutation.allowed(self.allowed_mutation)
+        return (
+            mutation.allowed(cast(Mutation[F], allowed_mutation))
+            if isinstance((allowed_mutation := self.allowed_mutation), Mutation)
+            else False
+        )
 
         return (
             (not self.frozen)
