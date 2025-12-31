@@ -106,6 +106,8 @@ class Color(_str_enum_auto_):
 
 
 RED = Color.RED
+YELLOW = Color.YELLOW
+WHITE = Color.WHITE
 
 
 class Dir(_str_enum_auto_):
@@ -137,13 +139,9 @@ class CellABC(ABC):
 
     row: int
     col: int
+    tgt: Color
     color: Color
     frozen: bool = False
-
-    @property
-    @abstractmethod
-    def tgt(self: Self) -> Color:
-        raise NotImplementedError
 
     @property
     def filled(self: Self) -> bool:
@@ -160,16 +158,23 @@ class CellABC(ABC):
 
 @dataclass(frozen=True)
 class FrozenCellABC(CellABC, ABC):
-    color: Color = dataclasses.field()
+    color: Color = dataclasses.field(default=WHITE)
+    _: dataclasses.KW_ONLY
+    tgt: Color = dataclasses.field(default=WHITE, kw_only=True, repr=False)
     row: int = dataclasses.field(repr=False, kw_only=True)
     col: int = dataclasses.field(repr=False, kw_only=True)
     frozen: Literal[True] = dataclasses.field(default=True, init=False, repr=False)
     filled: Literal[True] = dataclasses.field(default=True, init=False, repr=False)
     satisfied: Literal[True] = dataclasses.field(default=True, init=False, repr=False)
 
-    @property
-    def tgt(self: Self) -> Color:
-        return self.color
+    def __post_init__(self: Self) -> None:
+        if self.tgt is WHITE and self.color is not WHITE:
+            object.__setattr__(self, "tgt", self.color)
+
+        if self.color is WHITE and self.tgt is not WHITE:
+            object.__setattr__(self, "color", self.tgt)
+
+        assert self.tgt is self.color
 
     def __repr__(self: Self) -> str:
         return f"{self.__class__.__name__}({self.color}{self._repr_suffix_})"
@@ -194,7 +199,7 @@ class FROZENWHITE(FrozenCellABC):
     tgt: Literal[Color.WHITE] = dataclasses.field(default=Color.WHITE, init=False)
 
     def __init__(self, *, row: int, col: int, **kwargs: Any) -> None:
-        super().__init__(color=Color.WHITE, row=row, col=col)
+        super().__init__(color=WHITE, tgt=WHITE, row=row, col=col)
 
     def __repr__(self: Self) -> str:
         return "⬜"
