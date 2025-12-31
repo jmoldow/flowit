@@ -173,8 +173,12 @@ class CellABC(ABC):
     frozen: bool = False
 
     @property
-    def filled(self: Self) -> bool:
-        return self.frozen or self.color.filled
+    def is_filled(self: Self) -> bool:
+        return self.frozen or self.color.is_filled
+
+    @property
+    def fill(self: Self) -> Fill:
+        return Fill.from_is_filled(self.is_filled)
 
     @property
     def satisfied(self: Self) -> bool:
@@ -183,18 +187,18 @@ class CellABC(ABC):
     def can_mutate(self, color: Color, fill: Fill) -> bool:
         return (
             (not self.frozen)
-            and (self.filled is not fill.filled)
-            and (fill.filled or (self.color is color))
+            and (self.fill is not fill)
+            and (fill.is_filled or (self.fill.is_filled and (self.color is color)))
         )
 
         if self.frozen:
             return False
-        elif self.filled is fill.filled:
+        elif self.fill is fill:
             return False
-        elif self.fill.filled:
-            return True
-        else:
+        elif self.fill.is_filled and not fill.is_filled:
             return self.color is color
+        else:
+            return fill.is_filled and not self.fill.is_filled
 
     @abstractmethod
     def __repr__(self: Self) -> str:
@@ -209,7 +213,10 @@ class FrozenCellABC(CellABC, ABC):
     row: int = dataclasses.field(repr=False, kw_only=True)
     col: int = dataclasses.field(repr=False, kw_only=True)
     frozen: Literal[True] = dataclasses.field(default=True, init=False, repr=False)
-    filled: Literal[True] = dataclasses.field(default=True, init=False, repr=False)
+    is_filled: Literal[True] = dataclasses.field(default=True, init=False, repr=False)
+    fill: Literal[Fill.FILLED] = dataclasses.field(
+        default=Fill.FILLED, init=False, repr=False
+    )
     satisfied: Literal[True] = dataclasses.field(default=True, init=False, repr=False)
 
     def __post_init__(self: Self) -> None:
@@ -267,7 +274,7 @@ class Cell(CellABC):
         else:
             r += f"t{self.tgt}"
 
-            if self.filled:
+            if self.is_filled:
                 r += f"c{self.color}"
 
         return f"{self.__class__.__name__}({r})"
