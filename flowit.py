@@ -101,8 +101,12 @@ class Color(_str_enum_auto_):
     WHITE = enum.auto(), "⬜"
 
     @property
-    def filled(self: Self) -> bool:
+    def is_filled(self: Self) -> bool:
         return self is not Color.WHITE
+
+    @property
+    def fill(self: Self) -> Fill:
+        return Fill.from_is_filled(self.is_filled)
 
 
 RED = Color.RED
@@ -125,12 +129,24 @@ class Fill(_str_enum_auto_):
     UNFILL = enum.auto(), " "
 
     @property
-    def filled(self: Self) -> bool:
+    def is_filled(self: Self) -> bool:
         match self:
             case Fill.FILL:
                 return True
             case Fill.UNFILL:
                 return False
+
+    @property
+    def reversed(self: Self) -> Fill:
+        return self.from_is_filled(not self.is_filled)
+
+    @classmethod
+    def from_is_filled(cls, is_filled: bool) -> Fill:
+        return cls.FILL if is_filled else cls.UNFILL
+
+    @classmethod
+    def from_color(cls, color: Color) -> Fill:
+        return cls.from_is_filled(color.is_filled)
 
 
 class CellABC(ABC):
