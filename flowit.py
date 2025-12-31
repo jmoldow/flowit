@@ -149,6 +149,41 @@ class Fill(_str_enum_auto_):
         return cls.from_is_filled(color.is_filled)
 
 
+class Mutation[F: Fill](ABC):
+    color: Color | Literal[Any]
+    fill: F
+
+    @abstractmethod
+    def allowed(self, allowed: Mutation | None) -> bool:
+        raise NotImplementedError
+
+
+@dataclass(frozen=True, eq=True, order=True)
+class Fill(Mutation[Fill.FILL]):
+    color: Color | Literal[Any]
+    fill: Literal[Fill.FILL] = dataclasses.field(
+        default=Fill.FILL, init=False, repr=False
+    )
+
+    def allowed(self, allowed: Mutation | None) -> bool:
+        return (
+            isinstance(allowed, Mutation)
+            and self.fill is allowed.fill
+            and (self == allowed or allowed.color is Any)
+        )
+
+
+@dataclass(frozen=True, eq=True, order=True)
+class Unfill(Mutation[Fill.UNFILL]):
+    color: Color
+    fill: Literal[Fill.UNFILL] = dataclasses.field(
+        default=Fill.UNFILL, init=False, repr=False
+    )
+
+    def allowed(self, allowed: Mutation | None) -> bool:
+        return self == allowed
+
+
 class CellABC(ABC):
     # @property
     # @abstractmethod
@@ -184,7 +219,20 @@ class CellABC(ABC):
     def satisfied(self: Self) -> bool:
         return self.frozen or (self.color is self.tgt)
 
-    def can_mutate(self, color: Color, fill: Fill) -> bool:
+    @property
+    def allowed_mutation(
+        self: Self,
+    ) -> Mutation | None:
+        if self.frozen:
+            return None
+        elif self.is_filled:
+            return Unfill(self.color)
+        else:
+            return Fill(Any)
+
+    def can_mutate(self, mutation: Mutation) -> bool:
+        return mutation.allowed(self.allowed_mutation)
+
         return (
             (not self.frozen)
             and (self.fill is not fill)
