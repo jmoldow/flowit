@@ -238,9 +238,9 @@ class CellABC(ABC):
         elif self.is_filled:
             return UnfillM(self.color)
 
-            return cast(Mutation[Fill.UNFILL], UnfillM(self.color))
+            return cast(Mutation[Literal[Fill.UNFILL]], UnfillM(self.color))
         else:
-            return cast(Mutation[Fill.FILL], FillM(ANY))
+            return cast(Mutation[Literal[Fill.FILL]], FillM(ANY))
 
             return FillM(ANY)
 
