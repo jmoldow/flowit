@@ -214,8 +214,8 @@ class FrozenCellABC(CellABC, ABC):
     col: int = dataclasses.field(repr=False, kw_only=True)
     frozen: Literal[True] = dataclasses.field(default=True, init=False, repr=False)
     is_filled: Literal[True] = dataclasses.field(default=True, init=False, repr=False)
-    fill: Literal[Fill.FILLED] = dataclasses.field(
-        default=Fill.FILLED, init=False, repr=False
+    fill: Literal[Fill.FILL] = dataclasses.field(
+        default=Fill.FILL, init=False, repr=False
     )
     satisfied: Literal[True] = dataclasses.field(default=True, init=False, repr=False)
 
