@@ -1,12 +1,13 @@
 #!/usr/bin/env python3.14
 
+from abc import ABC, abstractmethod
 import dataclasses
 from dataclasses import dataclass
 from collections.abc import Callable
 import enum
 from enum import Enum, EnumType, global_enum
 import functools
-from typing import overload, Self, Any
+from typing import overload, Self, Any, ClassVar, Literal
 
 
 def _print_assert[T](value: T, expected: T | str) -> None:
@@ -29,6 +30,9 @@ class _str_enum_auto_(Enum):
     def _generate_next_value_(name: str, *args: Any, **kwargs: Any) -> str:
         return name.lower()
 
+    def __str__(self: Self) -> str:
+        return self.icon
+
     def __repr__(self: Self) -> str:
         return str(self)
 
@@ -45,6 +49,7 @@ class _str_enum_auto_(Enum):
         # Global and local mutations. Doesn't rely on returning a separate copy.
         _global_str_enum_(cls, update_str=global_enum_update_str)
 
+        cls.__str__ = _str_enum_auto_.__str__  # type: ignore[method-assign]
         cls.__repr__ = cls.__str__  # type: ignore[method-assign]
 
     def __new__(cls: type[Self], value: str, icon: str) -> Self:
@@ -93,6 +98,11 @@ class Color(_str_enum_auto_):
     YELLOW = enum.auto(), "🟨"
     GREEN = enum.auto(), "🟩"
     BLUE = enum.auto(), "🟦"
+    WHITE = enum.auto(), "⬜"
+
+    @property
+    def filled(self: Self) -> bool:
+        return self is not Color.WHITE
 
 
 RED = Color.RED
@@ -108,18 +118,82 @@ class Dir(_str_enum_auto_):
 UP = Dir.UP
 
 
-@dataclass
-class Cell:
+class Cell(ABC):
+    # @property
+    # @abstractmethod
+    # def row(self: Self) -> int: ...
+
+    # @property
+    # @abstractmethod
+    # def col(self: Self) -> int: ...
+
+    # @property
+    # @abstractmethod
+    # def tgt(self: Self) -> Color: ...
+
+    # @property
+    # @abstractmethod
+    # def color(self: Self) -> Color: ...
+
+    row: int
+    col: int
+    color: Color
+    frozen: bool = False
+
+    @property
+    @abstractmethod
+    def tgt(self: Self) -> Color: ...
+
+    @property
+    def filled(self: Self) -> bool:
+        return self.frozen or self.color.filled
+
+    @property
+    def satisfied(self: Self) -> bool:
+        return self.frozen or self.filled or (self.color is self.tgt)
+
+
+@dataclass(frozen=True)
+class FrozenCell(Cell, ABC):
+    color: Color = dataclasses.field()
     row: int = dataclasses.field(repr=False, kw_only=True)
     col: int = dataclasses.field(repr=False, kw_only=True)
+    frozen: Literal[True] = dataclasses.field(default=True, init=False, repr=False)
+    filled: Literal[True] = dataclasses.field(default=True, init=False, repr=False)
+    satisfied: Literal[True] = dataclasses.field(default=True, init=False, repr=False)
+
+    @property
+    def tgt(self: Self) -> Color:
+        return self.color
+
+    def __repr__(self: Self) -> str:
+        return f"{self.__class__.__name__}({self.color}{self._repr_suffix_})"
+
+    @property
+    def _repr_suffix_(self: Self) -> str:
+        return ""
 
 
-@dataclass
-class Chevron(Cell):
-    color: Color
+@dataclass(frozen=True, repr=False)
+class Chevron(FrozenCell):
     dir: Dir
 
+    @property
+    def _repr_suffix_(self: Self) -> str:
+        return f"{self.dir}"
 
-_print_assert(RED, "RED")
-_print_assert(UP, "UP")
-_print_assert(Chevron(RED, UP, row=0, col=0), "Chevron(color=RED, dir=UP)")
+
+class WHITE(FrozenCell):
+    color: Literal[Color.WHITE] = dataclasses.field(default=Color.WHITE, init=False)
+
+    def __init__(self, *, row: int, col: int, **kwargs: Any) -> None:
+        super().__init__(color=Color.WHITE, row=row, col=col)
+
+    def __repr__(self: Self) -> str:
+        return "⬜"
+
+
+_print_assert(RED, "🟥")
+_print_assert(UP, "▲")
+_print_assert(Chevron(RED, UP, row=0, col=0), "Chevron(🟥▲)")
+_print_assert(WHITE(row=0, col=0), "⬜")
