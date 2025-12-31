@@ -7,7 +7,7 @@ from collections.abc import Callable
 import enum
 from enum import Enum, EnumType, global_enum
 import functools
-from typing import overload, Self, Any, ClassVar, Literal, TypeVar, Generic
+from typing import overload, Self, Any, ClassVar, Literal, TypeVar, Generic, Never, cast
 
 
 def _print_assert[T](value: T, expected: T | str) -> None:
@@ -153,16 +153,18 @@ class Fill(_str_enum_auto_):
         return cls.from_is_filled(color.is_filled)
 
 
-F = TypeVar("F", bound=(Literal[Fill.FILL] | Literal[Fill.UNFILL]), covariant=True)
-F1 = TypeVar("F1", bound=(Literal[Fill.FILL] | Literal[Fill.UNFILL]), covariant=True)
+F_co = TypeVar(
+    "F_co", bound=(Literal[Fill.FILL] | Literal[Fill.UNFILL]), covariant=True
+)
+F = TypeVar("F", bound=(Literal[Fill.FILL] | Literal[Fill.UNFILL]))
 
 
-class Mutation(Generic[F], ABC):
+class Mutation(Generic[F_co], ABC):
     color: Color | ANY_TYPE
-    fill: F
+    fill: F_co
 
     @abstractmethod
-    def allowed(self, allowed: Mutation[F1] | None) -> bool:
+    def allowed(self, allowed: Mutation[F] | None) -> bool:
         raise NotImplementedError
 
 
@@ -230,12 +232,16 @@ class CellABC(ABC):
     @property
     def allowed_mutation(
         self: Self,
-    ) -> Mutation[F] | None:
+    ) -> Mutation[F] | UnfillM | FillM | None:
         if self.frozen:
             return None
         elif self.is_filled:
             return UnfillM(self.color)
+
+            return cast(Mutation[Fill.UNFILL], UnfillM(self.color))
         else:
+            return cast(Mutation[Fill.FILL], FillM(ANY))
+
             return FillM(ANY)
 
     def can_mutate(self, mutation: Mutation[F]) -> bool:
