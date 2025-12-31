@@ -183,8 +183,10 @@ class Chevron(FrozenCell):
         return f"{self.dir}"
 
 
-class WHITE(FrozenCell):
+@dataclass(frozen=True, repr=False)
+class FROZENWHITE(FrozenCell):
     color: Literal[Color.WHITE] = dataclasses.field(default=Color.WHITE, init=False)
+    tgt: Literal[Color.WHITE] = dataclasses.field(default=Color.WHITE, init=False)
 
     def __init__(self, *, row: int, col: int, **kwargs: Any) -> None:
         super().__init__(color=Color.WHITE, row=row, col=col)
@@ -196,4 +198,4 @@ class WHITE(FrozenCell):
 _print_assert(RED, "🟥")
 _print_assert(UP, "▲")
 _print_assert(Chevron(RED, UP, row=0, col=0), "Chevron(🟥▲)")
-_print_assert(WHITE(row=0, col=0), "⬜")
+_print_assert(FROZENWHITE(row=0, col=0), "⬜")
