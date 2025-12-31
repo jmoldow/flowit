@@ -158,8 +158,8 @@ class CellABC(ABC):
 
 @dataclass(frozen=True)
 class FrozenCellABC(CellABC, ABC):
-    color: Color = dataclasses.field(default=WHITE)
     _: dataclasses.KW_ONLY
+    color: Color = dataclasses.field(default=WHITE, kw_only=True)
     tgt: Color = dataclasses.field(default=WHITE, kw_only=True, repr=False)
     row: int = dataclasses.field(repr=False, kw_only=True)
     col: int = dataclasses.field(repr=False, kw_only=True)
@@ -205,7 +205,32 @@ class FROZENWHITE(FrozenCellABC):
         return "⬜"
 
 
+@dataclass(frozen=False, repr=False)
+class Cell(CellABC):
+    tgt: Color = dataclasses.field()
+    _: dataclasses.KW_ONLY
+    color: Color = dataclasses.field(default=WHITE, kw_only=True)
+    row: int = dataclasses.field(repr=False, kw_only=True)
+    col: int = dataclasses.field(repr=False, kw_only=True)
+    frozen: Literal[False] = dataclasses.field(default=False, init=False, repr=False)
+
+    def __repr__(self: Self) -> str:
+        r = ""
+
+        if self.satisfied:
+            r += str(self.color)
+        else:
+            r += f"t{self.tgt}"
+
+            if self.filled:
+                r += f"c{self.color}"
+
+        return f"{self.__class__.__name__}({r})"
+
+
 _print_assert(RED, "🟥")
 _print_assert(UP, "▲")
-_print_assert(Chevron(RED, UP, row=0, col=0), "Chevron(🟥▲)")
+_print_assert(Chevron(UP, color=RED, row=0, col=0), "Chevron(🟥▲)")
 _print_assert(FROZENWHITE(row=0, col=0), "⬜")
+_print_assert(Cell(RED, row=0, col=0), "Cell(t🟥)")
+_print_assert(Cell(RED, color=YELLOW, row=3, col=4), "Cell(t🟥c🟨)")
