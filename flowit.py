@@ -7,7 +7,7 @@ from collections.abc import Callable
 import enum
 from enum import Enum, EnumType, global_enum
 import functools
-from typing import overload, Self, Any, ClassVar, Literal
+from typing import overload, Self, Any, ClassVar, Literal, TypeVar, Generic
 
 
 def _print_assert[T](value: T, expected: T | str) -> None:
@@ -93,6 +93,10 @@ def _global_str_enum_[E: Enum](
     return functools.partial(global_enum, update_str=update_str, **kwargs)
 
 
+type ANY_TYPE = Literal["ANY"]
+ANY: ANY_TYPE = "ANY"
+
+
 class Color(_str_enum_auto_):
     RED = enum.auto(), "🟥"
     YELLOW = enum.auto(), "🟨"
@@ -149,38 +153,42 @@ class Fill(_str_enum_auto_):
         return cls.from_is_filled(color.is_filled)
 
 
-class Mutation[F: Fill](ABC):
-    color: Color | Literal[Any]
+F = TypeVar("F", bound=(Literal[Fill.FILL] | Literal[Fill.UNFILL]), covariant=True)
+F1 = TypeVar("F1", bound=(Literal[Fill.FILL] | Literal[Fill.UNFILL]), covariant=True)
+
+
+class Mutation(Generic[F], ABC):
+    color: Color | ANY_TYPE
     fill: F
 
     @abstractmethod
-    def allowed(self, allowed: Mutation | None) -> bool:
+    def allowed(self, allowed: Mutation[F1] | None) -> bool:
         raise NotImplementedError
 
 
 @dataclass(frozen=True, eq=True, order=True)
-class Fill(Mutation[Fill.FILL]):
-    color: Color | Literal[Any]
+class FillM(Mutation[Literal[Fill.FILL]]):
+    color: Color | ANY_TYPE
     fill: Literal[Fill.FILL] = dataclasses.field(
         default=Fill.FILL, init=False, repr=False
     )
 
-    def allowed(self, allowed: Mutation | None) -> bool:
+    def allowed(self, allowed: Mutation[F] | None) -> bool:
         return (
             isinstance(allowed, Mutation)
             and self.fill is allowed.fill
-            and (self == allowed or allowed.color is Any)
+            and (self == allowed or allowed.color is ANY)
         )
 
 
 @dataclass(frozen=True, eq=True, order=True)
-class Unfill(Mutation[Fill.UNFILL]):
+class UnfillM(Mutation[Literal[Fill.UNFILL]]):
     color: Color
     fill: Literal[Fill.UNFILL] = dataclasses.field(
         default=Fill.UNFILL, init=False, repr=False
     )
 
-    def allowed(self, allowed: Mutation | None) -> bool:
+    def allowed(self, allowed: Mutation[F] | None) -> bool:
         return self == allowed
 
 
@@ -222,31 +230,34 @@ class CellABC(ABC):
     @property
     def allowed_mutation(
         self: Self,
-    ) -> Mutation | None:
+    ) -> Mutation[F] | None:
         if self.frozen:
             return None
         elif self.is_filled:
-            return Unfill(self.color)
+            return UnfillM(self.color)
         else:
-            return Fill(Any)
+            return FillM(ANY)
 
-    def can_mutate(self, mutation: Mutation) -> bool:
+    def can_mutate(self, mutation: Mutation[F]) -> bool:
         return mutation.allowed(self.allowed_mutation)
 
         return (
             (not self.frozen)
-            and (self.fill is not fill)
-            and (fill.is_filled or (self.fill.is_filled and (self.color is color)))
+            and (self.fill is not mutation.fill)
+            and (
+                mutation.fill.is_filled
+                or (self.fill.is_filled and (self.color is mutation.color))
+            )
         )
 
         if self.frozen:
             return False
-        elif self.fill is fill:
+        elif self.fill is mutation.fill:
             return False
-        elif self.fill.is_filled and not fill.is_filled:
-            return self.color is color
+        elif self.fill.is_filled and not mutation.fill.is_filled:
+            return self.color is mutation.color
         else:
-            return fill.is_filled and not self.fill.is_filled
+            return mutation.fill.is_filled and not self.fill.is_filled
 
     @abstractmethod
     def __repr__(self: Self) -> str:
