@@ -118,7 +118,7 @@ class Dir(_str_enum_auto_):
 UP = Dir.UP
 
 
-class Cell(ABC):
+class CellABC(ABC):
     # @property
     # @abstractmethod
     # def row(self: Self) -> int: ...
@@ -142,7 +142,8 @@ class Cell(ABC):
 
     @property
     @abstractmethod
-    def tgt(self: Self) -> Color: ...
+    def tgt(self: Self) -> Color:
+        raise NotImplementedError
 
     @property
     def filled(self: Self) -> bool:
@@ -150,11 +151,15 @@ class Cell(ABC):
 
     @property
     def satisfied(self: Self) -> bool:
-        return self.frozen or self.filled or (self.color is self.tgt)
+        return self.frozen or (self.color is self.tgt)
+
+    @abstractmethod
+    def __repr__(self: Self) -> str:
+        raise NotImplementedError
 
 
 @dataclass(frozen=True)
-class FrozenCell(Cell, ABC):
+class FrozenCellABC(CellABC, ABC):
     color: Color = dataclasses.field()
     row: int = dataclasses.field(repr=False, kw_only=True)
     col: int = dataclasses.field(repr=False, kw_only=True)
@@ -175,7 +180,7 @@ class FrozenCell(Cell, ABC):
 
 
 @dataclass(frozen=True, repr=False)
-class Chevron(FrozenCell):
+class Chevron(FrozenCellABC):
     dir: Dir
 
     @property
@@ -184,7 +189,7 @@ class Chevron(FrozenCell):
 
 
 @dataclass(frozen=True, repr=False)
-class FROZENWHITE(FrozenCell):
+class FROZENWHITE(FrozenCellABC):
     color: Literal[Color.WHITE] = dataclasses.field(default=Color.WHITE, init=False)
     tgt: Literal[Color.WHITE] = dataclasses.field(default=Color.WHITE, init=False)
 
