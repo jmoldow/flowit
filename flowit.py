@@ -120,6 +120,19 @@ class Dir(_str_enum_auto_):
 UP = Dir.UP
 
 
+class Fill(_str_enum_auto_):
+    FILL = enum.auto(), "X"
+    UNFILL = enum.auto(), " "
+
+    @property
+    def filled(self: Self) -> bool:
+        match self:
+            case Fill.FILL:
+                return True
+            case Fill.UNFILL:
+                return False
+
+
 class CellABC(ABC):
     # @property
     # @abstractmethod
@@ -150,6 +163,22 @@ class CellABC(ABC):
     @property
     def satisfied(self: Self) -> bool:
         return self.frozen or (self.color is self.tgt)
+
+    def can_mutate(self, color: Color, fill: Fill) -> bool:
+        return (
+            (not self.frozen)
+            and (self.filled is not fill.filled)
+            and (fill.filled or (self.color is color))
+        )
+
+        if self.frozen:
+            return False
+        elif self.filled is fill.filled:
+            return False
+        elif self.fill.filled:
+            return True
+        else:
+            return self.color is color
 
     @abstractmethod
     def __repr__(self: Self) -> str:
