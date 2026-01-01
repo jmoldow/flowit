@@ -195,15 +195,6 @@ class UnfillM(MutationABC[Literal[Fill.UNFILL]]):
 type Mutation = FillM | UnfillM
 
 
-# @dataclass(frozen=True, eq=True, order=True)
-# class NoneM(Mutation[Never]):
-#    color: ANY_TYPE = dataclasses.field(default=ANY_TYPE, init=False, repr=False)
-#    fill: ANY_TYPE = dataclasses.field(default=ANY_TYPE, init=False, repr=False)
-#
-#    def allowed(self, allowed: Mutation[F] | None) -> bool:
-#        raise NotImplementedError
-
-
 class CellABC(ABC):
     # @property
     # @abstractmethod
