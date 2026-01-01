@@ -251,7 +251,7 @@ class CellABC(ABC):
         else:
             return FillM(ANY)
 
-    def can_mutate(self, mutation: Mutation) -> bool:
+    def can_mutate(self, mutation: MutationABC[F]) -> bool:
         return (
             mutation.allowed(allowed_mutation)
             if isinstance((allowed_mutation := self.allowed_mutation), MutationABC)
