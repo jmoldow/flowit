@@ -153,43 +153,46 @@ class Fill(_str_enum_auto_):
         return cls.from_is_filled(color.is_filled)
 
 
-F_co = TypeVar("F_co", Literal[Fill.FILL], Literal[Fill.UNFILL], covariant=True)
-F = TypeVar("F", Literal[Fill.FILL], Literal[Fill.UNFILL])
+F_co = TypeVar("F_co", Literal[Fill.FILL], Literal[Fill.UNFILL], Fill, covariant=True)
+F = TypeVar("F", Literal[Fill.FILL], Literal[Fill.UNFILL], Fill)
 
 
-class Mutation(Generic[F_co], ABC):
+class MutationABC(Generic[F_co], ABC):
     color: Color | ANY_TYPE
     fill: F_co
 
     @abstractmethod
-    def allowed(self, allowed: Mutation[F] | None) -> bool:
+    def allowed(self, allowed: MutationABC[F] | None) -> bool:
         raise NotImplementedError
 
 
 @dataclass(frozen=True, eq=True, order=True)
-class FillM(Mutation[Literal[Fill.FILL]]):
+class FillM(MutationABC[Literal[Fill.FILL]]):
     color: Color | ANY_TYPE
     fill: Literal[Fill.FILL] = dataclasses.field(
         default=Fill.FILL, init=False, repr=False
     )
 
-    def allowed(self, allowed: Mutation[F] | None) -> bool:
+    def allowed(self, allowed: MutationABC[F] | None) -> bool:
         return (
-            isinstance(allowed, Mutation)
+            isinstance(allowed, MutationABC)
             and self.fill is allowed.fill
             and (self == allowed or allowed.color is ANY)
         )
 
 
 @dataclass(frozen=True, eq=True, order=True)
-class UnfillM(Mutation[Literal[Fill.UNFILL]]):
+class UnfillM(MutationABC[Literal[Fill.UNFILL]]):
     color: Color
     fill: Literal[Fill.UNFILL] = dataclasses.field(
         default=Fill.UNFILL, init=False, repr=False
     )
 
-    def allowed(self, allowed: Mutation[F] | None) -> bool:
+    def allowed(self, allowed: MutationABC[F] | None) -> bool:
         return self == allowed
+
+
+type Mutation = FillM | UnfillM
 
 
 # @dataclass(frozen=True, eq=True, order=True)
@@ -239,23 +242,19 @@ class CellABC(ABC):
     @property
     def allowed_mutation(
         self: Self,
-    ) -> Mutation[F] | UnfillM | FillM | None:
+    ) -> Mutation | None:
         if self.frozen:
             return None
         elif self.is_filled:
-            return cast(Mutation[Literal[Fill.UNFILL]], UnfillM(self.color))
-
             return UnfillM(self.color)
 
         else:
-            return cast(Mutation[Literal[Fill.FILL]], FillM(ANY))
-
             return FillM(ANY)
 
-    def can_mutate(self, mutation: Mutation[F]) -> bool:
+    def can_mutate(self, mutation: Mutation) -> bool:
         return (
-            mutation.allowed(cast(Mutation[F], allowed_mutation))
-            if isinstance((allowed_mutation := self.allowed_mutation), Mutation)
+            mutation.allowed(allowed_mutation)
+            if isinstance((allowed_mutation := self.allowed_mutation), MutationABC)
             else False
         )
 
