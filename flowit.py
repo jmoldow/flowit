@@ -7,7 +7,18 @@ from collections.abc import Callable
 import enum
 from enum import Enum, EnumType, global_enum
 import functools
-from typing import overload, Self, Any, ClassVar, Literal, TypeVar, Generic, Never, cast
+from typing import (
+    overload,
+    Self,
+    Any,
+    ClassVar,
+    Literal,
+    TypeVar,
+    Generic,
+    Never,
+    cast,
+    NamedTuple,
+)
 
 
 def _print_assert[T](value: T, expected: T | str) -> None:
@@ -52,11 +63,15 @@ class _str_enum_auto_(Enum):
         cls.__str__ = _str_enum_auto_.__str__  # type: ignore[method-assign]
         cls.__repr__ = cls.__str__  # type: ignore[method-assign]
 
-    def __new__(cls: type[Self], value: str, icon: str) -> Self:
+    @classmethod
+    def _str_enum_auto___new__(cls: type[Self], value: str, icon: str) -> Self:
         self = object.__new__(cls)
         self._value_ = value
 
         return self
+
+    def __new__(cls: type[Self], value: str, icon: str) -> Self:
+        return cls._str_enum_auto___new__(value, icon)
 
     def __init__(self: Self, value: str, icon: str) -> None:
         self.icon = icon
@@ -118,11 +133,28 @@ YELLOW = Color.YELLOW
 WHITE = Color.WHITE
 
 
+class Delta(NamedTuple):
+    row: Literal[-1] | Literal[0] | Literal[1]
+    col: Literal[-1] | Literal[0] | Literal[1]
+
+
 class Dir(_str_enum_auto_):
-    UP = enum.auto(), "▲"
-    DOWN = enum.auto(), "▼"
-    LEFT = enum.auto(), "◀"
-    RIGHT = enum.auto(), "▶"
+    value: str
+    icon: str
+    delta: Delta
+    _value_: str
+
+    def __new__(cls: type[Self], value: str, icon: str, delta: Delta) -> Self:
+        return cls._str_enum_auto___new__(value=value, icon=icon)
+
+    def __init__(self: Self, value: str, icon: str, delta: Delta) -> None:
+        super().__init__(value=value, icon=icon)
+        self.delta = delta
+
+    UP = enum.auto(), "▲", Delta(row=1, col=0)
+    DOWN = enum.auto(), "▼", Delta(row=-1, col=0)
+    LEFT = enum.auto(), "◀", Delta(row=0, col=-1)
+    RIGHT = enum.auto(), "▶", Delta(row=0, col=1)
 
 
 UP = Dir.UP
@@ -193,6 +225,37 @@ class UnfillM(MutationABC[Literal[Fill.UNFILL]]):
 
 
 type Mutation = FillM | UnfillM
+
+
+type CoordT = tuple[int, int]
+
+
+class Coord(NamedTuple):
+    row: int
+    col: int
+
+    def __add__(self, other: object) -> Coord:
+        if (
+            isinstance(other, tuple)
+            and len(other) == 2
+            and all(isinstance(v, int) for v in other)
+        ):
+            return Coord(self[0] + other[0], self[1] + other[1])
+
+        return NotImplemented
+
+    def __radd__(self, other: object) -> Coord:
+        return self.__add__(other)
+
+    def __sub__(self, other: object) -> Coord:
+        if (
+            isinstance(other, tuple)
+            and len(other) == 2
+            and all(isinstance(v, int) for v in other)
+        ):
+            return Coord(self[0] + other[0], self[1] + other[1])
+
+        return NotImplemented
 
 
 class CellABC(ABC):
