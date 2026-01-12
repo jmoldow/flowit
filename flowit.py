@@ -18,6 +18,7 @@ from typing import (
     Never,
     cast,
     NamedTuple,
+    override,
 )
 
 
@@ -37,16 +38,20 @@ class _str_enum_auto_(Enum):
     icon: str
     _value_: str
 
+    @override
     @staticmethod
     def _generate_next_value_(name: str, *args: Any, **kwargs: Any) -> str:
         return name.lower()
 
+    @override
     def __str__(self: Self) -> str:
         return self.icon
 
+    @override
     def __repr__(self: Self) -> str:
         return str(self)
 
+    @override
     @classmethod
     def __init_subclass__(
         cls: type[Self], /, *, global_enum_update_str: bool = True, **kwargs: Any
@@ -226,6 +231,7 @@ class FillM(MutationABC[Literal[Fill.FILL]]):
         default=Fill.FILL, init=False, repr=False
     )
 
+    @override
     def allowed(self, allowed: MutationABC[F] | None) -> bool:
         return (
             isinstance(allowed, MutationABC)
@@ -241,6 +247,7 @@ class UnfillM(MutationABC[Literal[Fill.UNFILL]]):
         default=Fill.UNFILL, init=False, repr=False
     )
 
+    @override
     def allowed(self, allowed: MutationABC[F] | None) -> bool:
         return self == allowed
 
@@ -255,6 +262,7 @@ class Coord(NamedTuple):
     row: int
     col: int
 
+    @override
     def __add__(self, other: object) -> Coord:
         if isinstance(other, Delta):
             return Coord(row=self.row + other.row, col=self.col + other.col)
@@ -348,6 +356,7 @@ class CellABC(ABC):
             return mutation.fill.is_filled and not self.fill.is_filled
 
     @abstractmethod
+    @override
     def __repr__(self: Self) -> str:
         raise NotImplementedError
 
@@ -375,6 +384,7 @@ class FrozenCellABC(CellABC, ABC):
 
         assert self.tgt is self.color
 
+    @override
     def __repr__(self: Self) -> str:
         return f"{self.__class__.__name__}({self.color}{self._repr_suffix_})"
 
@@ -387,6 +397,7 @@ class FrozenCellABC(CellABC, ABC):
 class Chevron(FrozenCellABC):
     dir: Dir
 
+    @override
     @property
     def _repr_suffix_(self: Self) -> str:
         return f"{self.dir}"
@@ -400,6 +411,7 @@ class FROZENWHITE(FrozenCellABC):
     def __init__(self, *, row: int, col: int, **kwargs: Any) -> None:
         super().__init__(color=WHITE, tgt=WHITE, row=row, col=col)
 
+    @override
     def __repr__(self: Self) -> str:
         return "⬜"
 
@@ -413,6 +425,7 @@ class Cell(CellABC):
     col: int = dataclasses.field(repr=False, kw_only=True)
     frozen: Literal[False] = dataclasses.field(default=False, init=False, repr=False)
 
+    @override
     def __repr__(self: Self) -> str:
         r = ""
 
