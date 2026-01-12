@@ -216,8 +216,18 @@ F = TypeVar("F", Literal[Fill.FILL], Literal[Fill.UNFILL], Fill)
 
 
 class MutationABC(Generic[F_co], ABC):
-    color: Color | ANY_TYPE
-    fill: F_co
+    # color: Color | ANY_TYPE
+    # fill: F_co
+
+    @property
+    @abstractmethod
+    def color(self: Self) -> Color | ANY_TYPE:
+        raise NotImplementedError
+
+    @property
+    @abstractmethod
+    def fill(self: Self) -> F_co:
+        raise NotImplementedError
 
     @abstractmethod
     def allowed(self, allowed: MutationABC[F] | None) -> bool:
@@ -304,7 +314,12 @@ class CellABC(ABC):
     col: int
     tgt: Color
     color: Color
-    frozen: bool = False
+    # frozen: bool = False
+
+    @property
+    @abstractmethod
+    def frozen(self: Self) -> bool:
+        return False
 
     @property
     def is_filled(self: Self) -> bool:
