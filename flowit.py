@@ -283,8 +283,10 @@ class Coord(NamedTuple):
 
     @classmethod
     def new(cls: type[Self], *, row: int, col: int) -> Self:
-        assert row >= 0
-        assert col >= 0
+        if row < 0:
+            raise ValueError(f"Coord.new: Coord.row must be non-negative, got: {row=}")
+        elif col < 0:
+            raise ValueError(f"Coord.new: Coord.col must be non-negative, got: {col=}")
 
         return cls(row=row, col=col)
 
@@ -314,9 +316,6 @@ class Coord(NamedTuple):
 
 
 def coord(*, row: int, col: int) -> Coord:
-    assert row >= 0
-    assert col >= 0
-
     return Coord.new(row=row, col=col)
 
 
@@ -483,4 +482,9 @@ _print_assert(Cell(RED, color=RED, row=3, col=4), "Cell(t🟥c🟥)")
 _print_assert(UP.delta, "Delta(row=1, col=0)")
 _print_assert(coord(row=1, col=1), "Coord(row=1, col=1)")
 _print_assert(coord(row=1, col=1) - UP.delta, "Coord(row=0, col=1)")
-_print_assert((coord(row=1, col=1) - UP.delta) - UP.delta, "Coord(row=0, col=1)")
+try:
+    (coord(row=1, col=1) - UP.delta) - UP.delta
+except ValueError as e:
+    _print_assert(
+        repr(e), "ValueError('Coord.new: Coord.row must be non-negative, got: row=-1')"
+    )
