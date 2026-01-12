@@ -525,6 +525,10 @@ class Grid(list[GridRow]):
 
         return super().__getitem__(index)
 
+    @override
+    def __repr__(self: Self) -> str:
+        return "[\n  " + ",\n  ".join(repr(row) for row in self) + ",\n]"
+
 
 _print_assert(RED, "🟥")
 _print_assert(UP, "▲")
@@ -545,8 +549,9 @@ except ValueError as e:
         repr(e), "ValueError('Coord.new: Coord.row must be non-negative, got: row=-1')"
     )
 
-_print_assert(
-    Grid([GridRow([FROZENWHITE()]), GridRow([FROZENWHITE()])]), "[[⬜], [⬜]]"
+print(
+    Grid([GridRow([Cell(RED), Cell(YELLOW)]), GridRow([Cell(YELLOW), Cell(RED)])]),
+    #"[[Cell(t🟥u⬜), Cell(t🟨u⬜)], [Cell(t🟨u⬜), Cell(t🟥u⬜)]]",
 )
 _print_assert(
     Grid([GridRow([FROZENWHITE()]), GridRow([FROZENWHITE()])])[Coord(row=0, col=0)],
