@@ -30,5 +30,4 @@ disallow_any_unimported = true
 disallow_subclassing_any = true
 disallow_untyped_defs = true
 disallow_untyped_calls = true
-disallow_any_unimported = true
 disallow_untyped_decorators = true
