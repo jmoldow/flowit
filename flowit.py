@@ -535,5 +535,10 @@ except ValueError as e:
         repr(e), "ValueError('Coord.new: Coord.row must be non-negative, got: row=-1')"
     )
 
-_print_assert(Grid([GridRow([]), GridRow([])]), "")
-_print_assert(Grid([GridRow([]), GridRow([])])[Coord(row=0, col=0)], "")
+_print_assert(
+    Grid([GridRow([FROZENWHITE()]), GridRow([FROZENWHITE()])]), "[[⬜], [⬜]]"
+)
+_print_assert(
+    Grid([GridRow([FROZENWHITE()]), GridRow([FROZENWHITE()])])[Coord(row=0, col=0)],
+    "⬜",
+)
