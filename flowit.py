@@ -447,22 +447,14 @@ class Cell(CellABC):
 
     @override
     def __repr__(self: Self) -> str:
-        r = ""
-
-        if self.satisfied:
-            r += str(self.color)
-        else:
-            r += f"t{self.tgt}"
-
-            if self.is_filled:
-                r += f"c{self.color}"
-
-        return f"{self.__class__.__name__}({r})"
+        return f"{self.__class__.__name__}(t{self.tgt}{"c" if self.is_filled else "u"}{self.color})"
 
 
 _print_assert(RED, "🟥")
 _print_assert(UP, "▲")
+_print_assert(-UP, "▼")
 _print_assert(Chevron(UP, color=RED, row=0, col=0), "Chevron(🟥▲)")
 _print_assert(FROZENWHITE(row=0, col=0), "⬜")
-_print_assert(Cell(RED, row=0, col=0), "Cell(t🟥)")
+_print_assert(Cell(RED, row=0, col=0), "Cell(t🟥u⬜)")
 _print_assert(Cell(RED, color=YELLOW, row=3, col=4), "Cell(t🟥c🟨)")
+_print_assert(Cell(RED, color=RED, row=3, col=4), "Cell(t🟥c🟥)")
