@@ -137,6 +137,12 @@ class Delta(NamedTuple):
     row: Literal[-1] | Literal[0] | Literal[1]
     col: Literal[-1] | Literal[0] | Literal[1]
 
+    def __neg__(self: Self) -> Self:
+        return self._replace(row=-self.row, col=-self.col)
+
+    def __pos__(self: Self) -> Self:
+        return self
+
 
 class Dir(_str_enum_auto_):
     value: str
@@ -155,6 +161,21 @@ class Dir(_str_enum_auto_):
     DOWN = enum.auto(), "▼", Delta(row=-1, col=0)
     LEFT = enum.auto(), "◀", Delta(row=0, col=-1)
     RIGHT = enum.auto(), "▶", Delta(row=0, col=1)
+
+    def __neg__(self: Self) -> Self:
+        match self:
+            case Dir.UP:
+                return Dir.DOWN
+            case Dir.DOWN:
+                return Dir.UP
+            case Dir.LEFT:
+                return Dir.RIGHT
+        return Dir.UP
+            #case Dir.RIGHT:
+            #    return Dir.LEFT
+
+    def __pos__(self: Self) -> Self:
+        return self
 
 
 UP = Dir.UP
@@ -235,12 +256,8 @@ class Coord(NamedTuple):
     col: int
 
     def __add__(self, other: object) -> Coord:
-        if (
-            isinstance(other, tuple)
-            and len(other) == 2
-            and all(isinstance(v, int) for v in other)
-        ):
-            return Coord(self[0] + other[0], self[1] + other[1])
+        if isinstance(other, Delta):
+            return Coord(row=self.row + other.row, col=self.col + other.col)
 
         return NotImplemented
 
