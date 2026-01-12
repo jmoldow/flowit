@@ -281,21 +281,43 @@ class Coord(NamedTuple):
     row: int
     col: int
 
+    @classmethod
+    def new(cls: type[Self], *, row: int, col: int) -> Self:
+        assert row >= 0
+        assert col >= 0
+
+        return cls(row=row, col=col)
+
     @override
-    def __add__(self, other: object) -> Coord:
+    def __add__(self: Self, other: object) -> Self:
         if isinstance(other, Delta):
-            return Coord(row=self.row + other.row, col=self.col + other.col)
+            return self.__class__.new(
+                row=self.row + other.row, col=self.col + other.col
+            )
+        elif isinstance(other, Dir):
+            return self + other.delta
+        elif isinstance(other, Chevron):
+            return self + other.dir.delta
 
         return NotImplemented
 
-    def __radd__(self, other: object) -> Coord:
+    def __radd__(self: Self, other: object) -> Self:
         return self.__add__(other)
 
-    def __sub__(self, other: object) -> Coord:
-        if isinstance(other, Delta):
+    def __sub__(self: Self, other: object) -> Self:
+        if isinstance(other, Delta | Dir):
             return self + (-other)
+        elif isinstance(other, Chevron):
+            return self + (-other.dir.delta)
 
         return NotImplemented
+
+
+def coord(*, row: int, col: int) -> Coord:
+    assert row >= 0
+    assert col >= 0
+
+    return Coord.new(row=row, col=col)
 
 
 class CellABC(ABC):
@@ -458,3 +480,7 @@ _print_assert(FROZENWHITE(row=0, col=0), "⬜")
 _print_assert(Cell(RED, row=0, col=0), "Cell(t🟥u⬜)")
 _print_assert(Cell(RED, color=YELLOW, row=3, col=4), "Cell(t🟥c🟨)")
 _print_assert(Cell(RED, color=RED, row=3, col=4), "Cell(t🟥c🟥)")
+_print_assert(UP.delta, "Delta(row=1, col=0)")
+_print_assert(coord(row=1, col=1), "Coord(row=1, col=1)")
+_print_assert(coord(row=1, col=1) - UP.delta, "Coord(row=0, col=1)")
+_print_assert((coord(row=1, col=1) - UP.delta) - UP.delta, "Coord(row=0, col=1)")
