@@ -241,11 +241,9 @@ class FillM(MutationABC[Literal[Fill.FILL]]):
     )
 
     @override
-    def allowed(self, allowed: MutationABC[F] | None) -> bool:
-        return (
-            isinstance(allowed, MutationABC)
-            and self.fill is allowed.fill
-            and (self == allowed or allowed.color is ANY)
+    def allowed(self, allowed: MutationABC[Fill] | None) -> bool:
+        return isinstance(allowed, MutationABC) and (
+            (self.fill is allowed.fill) and (self == allowed or allowed.color is ANY)
         )
 
 
