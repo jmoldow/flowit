@@ -478,8 +478,9 @@ class GridRow(list[CellABC]):
         self.cells = len(self)
 
 
-class ColIndex(int):
-    pass
+@dataclass(frozen=True, eq=True, order=True)
+class Col:
+    col: int
 
 
 class Grid(list[GridRow]):
@@ -502,7 +503,7 @@ class Grid(list[GridRow]):
                 )
 
     @overload
-    def __getitem__(self, index: ColIndex, /) -> Iterable[CellABC]: ...
+    def __getitem__(self, index: Col, /) -> Iterable[CellABC]: ...
 
     @overload
     def __getitem__(self, index: SupportsIndex, /) -> GridRow: ...
@@ -515,9 +516,11 @@ class Grid(list[GridRow]):
 
     @override
     def __getitem__(
-        self, index: SupportsIndex | slice[Any, Any, Any] | Coord, /
-    ) -> GridRow | list[GridRow] | CellABC:
-        if isinstance(index, Coord):
+        self, index: Col | SupportsIndex | slice[Any, Any, Any] | Coord, /
+    ) -> Iterable[CellABC] | GridRow | list[GridRow] | CellABC:
+        if isinstance(index, Col):
+            return (row[index.col] for row in self)
+        elif isinstance(index, Coord):
             return self[index.row][index.col]
 
         return super().__getitem__(index)
