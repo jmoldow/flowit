@@ -189,6 +189,12 @@ class Fill(_str_enum_auto_):
     FILL = enum.auto(), "X"
     UNFILL = enum.auto(), " "
 
+    def __neg__(self: Self) -> Fill:
+        return self.reversed
+
+    def __pos__(self: Self) -> Self:
+        return self
+
     @property
     def is_filled(self: Self) -> bool:
         match self:
@@ -254,6 +260,12 @@ class UnfillM(MutationABC[Literal[Fill.UNFILL]]):
         default=Fill.UNFILL, init=False, repr=False
     )
 
+    def __neg__(self: Self) -> FillM:
+        return FillM(color=self.color)
+
+    def __pos__(self: Self) -> Self:
+        return self
+
     @override
     def allowed(self, allowed: MutationABC[F] | None) -> bool:
         return self == allowed
@@ -280,12 +292,8 @@ class Coord(NamedTuple):
         return self.__add__(other)
 
     def __sub__(self, other: object) -> Coord:
-        if (
-            isinstance(other, tuple)
-            and len(other) == 2
-            and all(isinstance(v, int) for v in other)
-        ):
-            return Coord(self[0] + other[0], self[1] + other[1])
+        if isinstance(other, Delta):
+            return self + (-other)
 
         return NotImplemented
 
