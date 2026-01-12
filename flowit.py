@@ -326,15 +326,15 @@ class CellABC(ABC):
     # @abstractmethod
     # def color(self: Self) -> Color: ...
 
-    # coord: Coord
+    coord: Coord
     tgt: Color
     color: Color
     # frozen: bool = False
 
-    @property
-    @abstractmethod
-    def coord(self: Self) -> Coord:
-        raise NotImplementedError
+    # @property
+    # @abstractmethod
+    # def coord(self: Self) -> Coord:
+    #    raise NotImplementedError
 
     @property
     @abstractmethod
@@ -466,6 +466,7 @@ class Cell(CellABC):
 _print_assert(RED, "🟥")
 _print_assert(UP, "▲")
 _print_assert(-UP, "▼")
+_print_assert(FrozenCellABC(color=RED, coord=coord(row=0, col=0)), "FrozenCellABC(🟥)")
 _print_assert(Chevron(UP, color=RED, coord=coord(row=0, col=0)), "Chevron(🟥▲)")
 _print_assert(FROZENWHITE(coord(row=0, col=0)), "⬜")
 _print_assert(Cell(RED, coord=coord(row=0, col=0)), "Cell(t🟥u⬜)")
