@@ -175,9 +175,8 @@ class Dir(_str_enum_auto_):
                 return Dir.UP
             case Dir.LEFT:
                 return Dir.RIGHT
-        return Dir.UP
-            #case Dir.RIGHT:
-            #    return Dir.LEFT
+            case Dir.RIGHT:
+                return Dir.LEFT
 
     def __pos__(self: Self) -> Self:
         return self
