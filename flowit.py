@@ -3,7 +3,7 @@
 from abc import ABC, abstractmethod
 import dataclasses
 from dataclasses import dataclass
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 import enum
 from enum import Enum, EnumType, global_enum
 import functools
@@ -19,6 +19,7 @@ from typing import (
     cast,
     NamedTuple,
     override,
+    SupportsIndex,
 )
 
 
@@ -162,8 +163,8 @@ class Dir(_str_enum_auto_):
         super().__init__(value=value, icon=icon)
         self.delta = delta
 
-    UP = enum.auto(), "▲", Delta(row=1, col=0)
-    DOWN = enum.auto(), "▼", Delta(row=-1, col=0)
+    UP = enum.auto(), "▲", Delta(row=-1, col=0)
+    DOWN = enum.auto(), "▼", Delta(row=1, col=0)
     LEFT = enum.auto(), "◀", Delta(row=0, col=-1)
     RIGHT = enum.auto(), "▶", Delta(row=0, col=1)
 
@@ -463,21 +464,74 @@ class Cell(CellABC):
         return f"{self.__class__.__name__}(t{self.tgt}{"c" if self.is_filled else "u"}{self.color})"
 
 
+class GridRow(list[CellABC]):
+    cells: int
+
+    def __init__(self, iterable: Iterable[CellABC], /) -> None:
+        super().__init__(iterable)
+
+        if not self:
+            raise ValueError("GridRow must be non-empty")
+
+        self.cells = len(self)
+
+
+class Grid(list[GridRow]):
+    rows: int
+    cols: int
+
+    def __init__(self, iterable: Iterable[GridRow], /) -> None:
+        super().__init__(iterable)
+
+        if not self:
+            raise ValueError("Grid must be non-empty")
+
+        self.rows = len(self)
+        self.cols = len(self[0])
+
+        for row in self:
+            if row.cells != self.cols:
+                raise ValueError(
+                    f"Grid must have all rows with the same number of cells {self.cols=}, got a row with {row.cells=} cells: {row}"
+                )
+
+    @overload
+    def __getitem__(self, index: SupportsIndex, /) -> GridRow: ...
+
+    @overload
+    def __getitem__(self, index: slice[Any, Any, Any], /) -> list[GridRow]: ...
+
+    @overload
+    def __getitem__(self, coord: Coord, /) -> CellABC: ...
+
+    @override
+    def __getitem__(
+        self, index: SupportsIndex | slice[Any, Any, Any] | Coord, /
+    ) -> GridRow | list[GridRow] | CellABC:
+        if isinstance(index, Coord):
+            return self[index.row][index.col]
+
+        return super().__getitem__(index)
+
+
 _print_assert(RED, "🟥")
 _print_assert(UP, "▲")
 _print_assert(-UP, "▼")
-_print_assert(FrozenCellABC(color=RED, coord=coord(row=0, col=0)), "FrozenCellABC(🟥)")
-_print_assert(Chevron(UP, color=RED, coord=coord(row=0, col=0)), "Chevron(🟥▲)")
-_print_assert(FROZENWHITE(coord(row=0, col=0)), "⬜")
-_print_assert(Cell(RED, coord=coord(row=0, col=0)), "Cell(t🟥u⬜)")
-_print_assert(Cell(RED, color=YELLOW, coord=coord(row=3, col=4)), "Cell(t🟥c🟨)")
-_print_assert(Cell(RED, color=RED, coord=coord(row=3, col=4)), "Cell(t🟥c🟥)")
-_print_assert(UP.delta, "Delta(row=1, col=0)")
+_print_assert(FrozenCellABC(color=RED), "FrozenCellABC(🟥)")
+_print_assert(Chevron(UP, color=RED), "Chevron(🟥▲)")
+_print_assert(FROZENWHITE(), "⬜")
+_print_assert(Cell(RED), "Cell(t🟥u⬜)")
+_print_assert(Cell(RED, color=YELLOW), "Cell(t🟥c🟨)")
+_print_assert(Cell(RED, color=RED), "Cell(t🟥c🟥)")
+_print_assert(UP.delta, "Delta(row=-1, col=0)")
 _print_assert(coord(row=1, col=1), "Coord(row=1, col=1)")
-_print_assert(coord(row=1, col=1) - UP.delta, "Coord(row=0, col=1)")
+_print_assert(coord(row=1, col=1) + UP.delta, "Coord(row=0, col=1)")
 try:
-    (coord(row=1, col=1) - UP.delta) - UP.delta
+    (coord(row=1, col=1) + UP.delta) + UP.delta
 except ValueError as e:
     _print_assert(
         repr(e), "ValueError('Coord.new: Coord.row must be non-negative, got: row=-1')"
     )
+
+_print_assert(Grid([GridRow([]), GridRow([])]), "")
+_print_assert(Grid([GridRow([]), GridRow([])])[Coord(row=0, col=0)], "")
