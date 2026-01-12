@@ -327,7 +327,7 @@ class CellABC(ABC):
     # @abstractmethod
     # def color(self: Self) -> Color: ...
 
-    coord: Coord
+    # coord: Coord
     tgt: Color
     color: Color
     # frozen: bool = False
@@ -402,7 +402,7 @@ class FrozenCellABC(CellABC, ABC):
     _: dataclasses.KW_ONLY
     color: Color = dataclasses.field(default=WHITE, kw_only=True)
     tgt: Color = dataclasses.field(default=WHITE, kw_only=True, repr=False)
-    coord: Coord = dataclasses.field(repr=False, kw_only=True)
+    # coord: Coord = dataclasses.field(repr=False, kw_only=True)
     frozen: Literal[True] = dataclasses.field(default=True, init=False, repr=False)
     is_filled: Literal[True] = dataclasses.field(default=True, init=False, repr=False)
     fill: Literal[Fill.FILL] = dataclasses.field(
@@ -443,8 +443,10 @@ class FROZENWHITE(FrozenCellABC):
     color: Literal[Color.WHITE] = dataclasses.field(default=Color.WHITE, init=False)
     tgt: Literal[Color.WHITE] = dataclasses.field(default=Color.WHITE, init=False)
 
-    def __init__(self, coord: Coord, **kwargs: Any) -> None:
-        super().__init__(color=WHITE, tgt=WHITE, coord=coord, **kwargs)
+    # def __init__(self, coord: Coord, **kwargs: Any) -> None:
+    #     super().__init__(color=WHITE, tgt=WHITE, coord=coord, **kwargs)
+    def __init__(self, **kwargs: Any) -> None:
+        super().__init__(color=WHITE, tgt=WHITE, **kwargs)
 
     @override
     def __repr__(self: Self) -> str:
@@ -456,7 +458,7 @@ class Cell(CellABC):
     tgt: Color = dataclasses.field()
     _: dataclasses.KW_ONLY
     color: Color = dataclasses.field(default=WHITE, kw_only=True)
-    coord: Coord = dataclasses.field(repr=False, kw_only=True)
+    # coord: Coord = dataclasses.field(repr=False, kw_only=True)
     frozen: Literal[False] = dataclasses.field(default=False, init=False, repr=False)
 
     @override
