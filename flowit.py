@@ -274,9 +274,6 @@ class UnfillM(MutationABC[Literal[Fill.UNFILL]]):
 type Mutation = FillM | UnfillM
 
 
-type CoordT = tuple[int, int]
-
-
 class Coord(NamedTuple):
     row: int
     col: int
@@ -320,13 +317,6 @@ def coord(*, row: int, col: int) -> Coord:
 
 
 class CellABC(ABC):
-    # @property
-    # @abstractmethod
-    # def row(self: Self) -> int: ...
-
-    # @property
-    # @abstractmethod
-    # def col(self: Self) -> int: ...
 
     # @property
     # @abstractmethod
@@ -336,11 +326,15 @@ class CellABC(ABC):
     # @abstractmethod
     # def color(self: Self) -> Color: ...
 
-    row: int
-    col: int
+    # coord: Coord
     tgt: Color
     color: Color
     # frozen: bool = False
+
+    @property
+    @abstractmethod
+    def coord(self: Self) -> Coord:
+        raise NotImplementedError
 
     @property
     @abstractmethod
@@ -407,8 +401,7 @@ class FrozenCellABC(CellABC, ABC):
     _: dataclasses.KW_ONLY
     color: Color = dataclasses.field(default=WHITE, kw_only=True)
     tgt: Color = dataclasses.field(default=WHITE, kw_only=True, repr=False)
-    row: int = dataclasses.field(repr=False, kw_only=True)
-    col: int = dataclasses.field(repr=False, kw_only=True)
+    coord: Coord = dataclasses.field(repr=False, kw_only=True)
     frozen: Literal[True] = dataclasses.field(default=True, init=False, repr=False)
     is_filled: Literal[True] = dataclasses.field(default=True, init=False, repr=False)
     fill: Literal[Fill.FILL] = dataclasses.field(
@@ -449,8 +442,8 @@ class FROZENWHITE(FrozenCellABC):
     color: Literal[Color.WHITE] = dataclasses.field(default=Color.WHITE, init=False)
     tgt: Literal[Color.WHITE] = dataclasses.field(default=Color.WHITE, init=False)
 
-    def __init__(self, *, row: int, col: int, **kwargs: Any) -> None:
-        super().__init__(color=WHITE, tgt=WHITE, row=row, col=col)
+    def __init__(self, coord: Coord, **kwargs: Any) -> None:
+        super().__init__(color=WHITE, tgt=WHITE, coord=coord, **kwargs)
 
     @override
     def __repr__(self: Self) -> str:
@@ -462,8 +455,7 @@ class Cell(CellABC):
     tgt: Color = dataclasses.field()
     _: dataclasses.KW_ONLY
     color: Color = dataclasses.field(default=WHITE, kw_only=True)
-    row: int = dataclasses.field(repr=False, kw_only=True)
-    col: int = dataclasses.field(repr=False, kw_only=True)
+    coord: Coord = dataclasses.field(repr=False, kw_only=True)
     frozen: Literal[False] = dataclasses.field(default=False, init=False, repr=False)
 
     @override
