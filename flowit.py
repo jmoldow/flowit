@@ -478,6 +478,10 @@ class GridRow(list[CellABC]):
         self.cells = len(self)
 
 
+class ColIndex(int):
+    pass
+
+
 class Grid(list[GridRow]):
     rows: int
     cols: int
@@ -496,6 +500,9 @@ class Grid(list[GridRow]):
                 raise ValueError(
                     f"Grid must have all rows with the same number of cells {self.cols=}, got a row with {row.cells=} cells: {row}"
                 )
+
+    @overload
+    def __getitem__(self, index: ColIndex, /) -> Iterable[CellABC]: ...
 
     @overload
     def __getitem__(self, index: SupportsIndex, /) -> GridRow: ...
