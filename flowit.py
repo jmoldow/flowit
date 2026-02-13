@@ -4,6 +4,8 @@ from abc import ABC, abstractmethod
 import dataclasses
 from dataclasses import dataclass
 from collections.abc import Callable, Iterable
+import itertools
+from itertools import chain
 import enum
 from enum import Enum, EnumType, global_enum
 import functools
@@ -439,6 +441,15 @@ class Chevron(FrozenCellABC):
 
 
 @dataclass(frozen=True, repr=False)
+class Circle(FrozenCellABC):
+
+    @override
+    @property
+    def _repr_suffix_(self: Self) -> str:
+        return "○"
+
+
+@dataclass(frozen=True, repr=False)
 class FROZENWHITE(FrozenCellABC):
     color: Literal[Color.WHITE] = dataclasses.field(default=Color.WHITE, init=False)
     tgt: Literal[Color.WHITE] = dataclasses.field(default=Color.WHITE, init=False)
@@ -469,7 +480,14 @@ class Cell(CellABC):
 class GridRow(list[CellABC]):
     cells: int
 
-    def __init__(self, iterable: Iterable[CellABC], /) -> None:
+    def __init__(
+        self, iterable: Iterable[CellABC] | CellABC, /, *args: CellABC
+    ) -> None:
+        if isinstance(iterable, CellABC):
+            iterable = [iterable]
+
+        if args:
+            iterable = chain(iterable, args)
         super().__init__(iterable)
 
         if not self:
@@ -487,7 +505,17 @@ class Grid(list[GridRow]):
     rows: int
     cols: int
 
-    def __init__(self, iterable: Iterable[GridRow], /) -> None:
+    def __init__(
+        self,
+        iterable: Iterable[GridRow] | list[list[CellABC]] | GridRow | list[CellABC],
+        /,
+        *args: GridRow | list[CellABC],
+    ) -> None:
+        if isinstance(iterable, GridRow | list) and isinstance(iterable[0], CellABC):
+            iterable = [cast(GridRow | list[CellABC], iterable)]
+
+        if args:
+            iterable = chain(cast(Iterable[GridRow], iterable), args)
         super().__init__(iterable)
 
         if not self:
@@ -550,8 +578,14 @@ except ValueError as e:
     )
 
 print(
-    Grid([GridRow([Cell(RED), Cell(YELLOW)]), GridRow([Cell(YELLOW), Cell(RED)])]),
-    #"[[Cell(t🟥u⬜), Cell(t🟨u⬜)], [Cell(t🟨u⬜), Cell(t🟥u⬜)]]",
+    Grid(
+        [
+            [Cell(RED), Cell(YELLOW)],
+            [Cell(YELLOW), Cell(RED)],
+            [Circle(color=RED), Circle(color=RED)],
+        ]
+    ),
+    # "[[Cell(t🟥u⬜), Cell(t🟨u⬜)], [Cell(t🟨u⬜), Cell(t🟥u⬜)]]",
 )
 _print_assert(
     Grid([GridRow([FROZENWHITE()]), GridRow([FROZENWHITE()])])[Coord(row=0, col=0)],
