@@ -1,0 +1,37 @@
+class AbstractGeneratorContextManager(contextlib._GeneratorContextManager, abc.ABC):
+    __class_getitem__ = classmethod(typing.GenericAlias)
+    __slots__ = ('has_run','contextmanager')
+    @abc.abstractmethod
+    def __contextmanager__(self):
+        return NotImplemented
+    def _create_contextmanager_return_generator(self):
+        assert self.has_run is False
+        self.has_run = True
+        return getattr(gen := self.__contextmanager__(), 'gen', gen)
+    @contextlib.contextmanager
+    def _contextmanager(self):
+        assert self.has_run is True
+        yield (n if (n := next(self.gen)) is not None else self)
+        yield from self.gen
+    def __init__(self, *args, **kwargs):
+        super().__init__(func=self._create_contextmanager_return_generator, args=(), kwds={}, *args, **kwargs)
+    def __new__(cls, *args, **kwargs):
+        self = super().__new__(cls)
+        object.__setattr__(self, 'has_run', False)
+        object.__setattr__(self, 'contextmanager', self._contextmanager())
+        self.__init__(*args, **kwargs)
+        return self.contextmanager
+    def _recreate_cm(self):
+        return self
+    #def __init__(self, *args, **kwargs):
+        #func = self.__contextmanager__
+        #if hasattr(f := func(), 'func'):
+        #    func = f.func.__get__(self, type(self))
+
+
+class AAA(AbstractGeneratorContextManager):
+    def __contextmanager__(self):
+        yield
+    def __init__(self, aaa):
+        super().__init__()
+        self.aaa = aaa
