@@ -3,7 +3,7 @@
 from abc import ABC, abstractmethod
 import dataclasses
 from dataclasses import dataclass
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 import itertools
 from itertools import chain
 import enum
@@ -505,18 +505,65 @@ class Grid(list[GridRow]):
     rows: int
     cols: int
 
+    @overload
+    def __init__(
+        self,
+        iterable: Iterable[GridRow] | list[list[CellABC]],
+        /,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self,
+        iterable: GridRow | list[CellABC],
+        row2: GridRow | list[CellABC],
+        /,
+        *rows: GridRow | list[CellABC],
+    ) -> None: ...
+
     def __init__(
         self,
         iterable: Iterable[GridRow] | list[list[CellABC]] | GridRow | list[CellABC],
+        row2: GridRow | list[CellABC] | None = None,
         /,
-        *args: GridRow | list[CellABC],
+        *rows: GridRow | list[CellABC],
     ) -> None:
-        if isinstance(iterable, GridRow | list) and isinstance(iterable[0], CellABC):
-            iterable = [cast(GridRow | list[CellABC], iterable)]
+        if row2 is not None:
+            assert isinstance(iterable, GridRow | list) and isinstance(
+                iterable[0], CellABC
+            )
+            super().__init__(
+                chain(
+                    [
+                        (
+                            iterable
+                            if isinstance(iterable, GridRow)
+                            else GridRow(cast(list[CellABC], iterable))
+                        ),
+                        row2 if isinstance(row2, GridRow) else GridRow(row2),
+                    ],
+                    (
+                        (row if isinstance(row, GridRow) else GridRow(row))
+                        for row in rows
+                    ),
+                )
+            )
+        else:
+            super().__init__(iterable)
 
-        if args:
-            iterable = chain(cast(Iterable[GridRow], iterable), args)
-        super().__init__(iterable)
+        #        it1: Iterator = (
+        #            item if isinstance(item, GridRow) else GridRow(item)
+        #            for item in chain(iterable, args)
+        #        )
+        #        it2: Iterable[GridRow] | list[list[CellABC]]
+        #        if isinstance(iterable, GridRow | list) and isinstance(iterable[0], CellABC):
+        #            it2 = [cast(GridRow | list[CellABC], iterable)]
+        #        else:
+        #            it2 = cast(Iterable[GridRow] | list[list[CellABC]], iterable)
+        #        del iterable
+        #
+        #        if args:
+        #            it2 = chain(cast(Iterable[GridRow], it2), args)
 
         if not self:
             raise ValueError("Grid must be non-empty")
